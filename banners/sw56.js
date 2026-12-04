@@ -1,0 +1,4 @@
+// V6.3.56: notification click routing, no caching of sessions or app files.
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const r=e.notification.data?.route||'messages';const route=/^(messages|admin|support|offers|price)(:[a-zA-Z0-9-]{1,80})?$/.test(r)?r:'messages';const target=new URL(self.registration.scope);target.searchParams.set('bildirim',route);const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if(c.url.startsWith(self.registration.scope)){try{await c.focus();c.postMessage({type:'notice56',route});return}catch{}}}await self.clients.openWindow(target.href)})())});
