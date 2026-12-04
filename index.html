@@ -296,19 +296,89 @@ deleteSelf58.hidden = true;
 const showAccount59 = show;
 show = function(id) {
   showAccount59(id);
-  deleteSelf58.hidden = true;
+  deleteAccount58 = async function(target, label) {
+  if (deleting58) return;
+  let stage = 'Yetki kontrolü';
 
-  if (id === 'account' && uid()) {
-    const user = uid();
-    rest('v6_admins', '?user_id=eq.' + eq(user))
-      .then(rows => {
-        if (uid() === user && !$('account').hidden) {
-          deleteSelf58.hidden = rows.length > 0;
-        }
-      })
-      .catch(() => {
-        deleteSelf58.hidden = true;
-      });
+  try {
+    requireLogin();
+    const actor = uid();
+    const self = actor === target;
+
+    if (self && await rpc('v635_is_admin')) {
+      throw Error('Yönetici hesabı silinemez.');
+    }
+
+    if (!confirm(
+      (self ? 'Kendi üyeliğiniz' : 'Seçilen üyelik') +
+      ', ilanları ve bağlı içerikleri kalıcı olarak silinecek. Onaylıyor musunuz?'
+    )) return;
+
+    deleting58 = true;
+    stage = 'Şifre doğrulaması';
+
+    const password = await password58();
+    if (!password) return;
+
+    const fresh = await request(
+      '/auth/v1/token?grant_type=password',
+      'POST',
+      {email: session.user.email, password}
+    );
+
+    if (uid() !== actor || fresh.user?.id !== actor)
+      throw Error('Oturum değişti.');
+
+    saveSession(fresh);
+
+    stage = 'Silme yetkisi';
+    if (!await rpc('v658_can_delete', {p_user: target}))
+      throw Error('Sunucu silme yetkisini reddetti.');
+
+    stage = 'Fotoğraf temizleme';
+    const photos = await rpc('v658_photos', {
+      p_user: target
+    });
+
+    if (!Array.isArray(photos))
+      throw Error('Fotoğraf listesi alınamadı.');
+
+    for (const bucket of ['listing-photos', 'profile-photos']) {
+      const names = photos.filter(p =>
+        p.bucket === bucket &&
+        typeof p.name === 'string' &&
+        p.name.startsWith(target + '/')
+      ).map(p => p.name);
+
+      for (let i = 0; i < names.length; i += 100) {
+        if (uid() !== actor) throw Error('Oturum değişti.');
+        await request('/storage/v1/object/' + bucket,
+          'DELETE', {prefixes: names.slice(i, i + 100)}, true);
+      }
+    }
+
+    stage = 'Üyelik silme';
+    if (uid() !== actor) throw Error('Oturum değişti.');
+
+    await rpc('v658_delete_account', {
+      p_user: target,
+      p_confirm: 'SİL'
+    });
+
+    if (self) {
+      forgetSession();
+      clearPending();
+      clearAdmin();
+      alert('Üyeliğiniz başarıyla silindi.');
+      location.reload();
+    } else {
+      alert('Üyelik başarıyla silindi.');
+      await loadAdmin();
+    }
+
+  } catch (e) {
+    alert(stage + ': ' + e.message);
+  } finally {
+    deleting58 = false;
   }
 };
-</script></body></html>
