@@ -291,4 +291,24 @@ async function deleteAccount58(target,label){
 const deleteSelf58=action($('account'),'Üyeliğimi kalıcı olarak sil',()=>deleteAccount58(uid(),email));deleteSelf58.classList.add('delete58');$('account').insertBefore(deleteSelf58,$('logout'));
 
 window.start52Ready=start632();window.start52Ready.then(()=>{void extraNotices56();const u=new window.URL(location.href);const route=u.searchParams.get('bildirim');if(route){u.searchParams.delete('bildirim');history.replaceState(history.state,'',u.href);if(/^(messages|admin|support|offers|price)(:[a-zA-Z0-9-]{1,80})?$/.test(route))void openNotice52(route)}});
+deleteSelf58.hidden = true;
+
+const showAccount59 = show;
+show = function(id) {
+  showAccount59(id);
+  deleteSelf58.hidden = true;
+
+  if (id === 'account' && uid()) {
+    const user = uid();
+    rest('v6_admins', '?user_id=eq.' + eq(user))
+      .then(rows => {
+        if (uid() === user && !$('account').hidden) {
+          deleteSelf58.hidden = rows.length > 0;
+        }
+      })
+      .catch(() => {
+        deleteSelf58.hidden = true;
+      });
+  }
+};
 </script></body></html>
