@@ -484,20 +484,20 @@ window.start52Ready.then(()=>void refreshPackage70());
 (()=>{
   'use strict';
   if(window.Native633) return;
-  const BUILD=60372;
-  const releaseUrl=new URL('./version.json',location.href);
+  const BUILD=60373;
+  const releaseUrl=new window.URL('./version.json',location.href);
   const marker='_webbuild';
   let available=0, checking=false, navigating=false, lastActivity=Date.now();
   let banner=null;
-  const current=new URL(location.href);
+  const current=new window.URL(location.href);
   const requested=Number(current.searchParams.get(marker)||0);
-  if(requested&&requested<=BUILD){current.searchParams.delete(marker);history.replaceState(history.state,'',current.href);}
+  if(requested&&requested<=BUILD){current.searchParams.delete(marker);try{history.replaceState(history.state,'',current.href);}catch(e){/* Some in-app browsers restrict history changes. */}}
   const activity=()=>{lastActivity=Date.now();};
   ['pointerdown','touchstart','keydown','input','scroll'].forEach(type=>document.addEventListener(type,activity,{passive:true,capture:true}));
   function updateNow(manual=false){
     if(navigating||available<=BUILD||(!manual&&requested>=available))return;
     navigating=true;
-    const target=new URL(location.href);
+    const target=new window.URL(location.href);
     target.searchParams.set(marker,String(available));
     location.replace(target.href);
   }
@@ -520,20 +520,20 @@ window.start52Ready.then(()=>void refreshPackage70());
     }
     return true;
   }
-  function maybeReload(){if(available>BUILD&&safeHome()&&Date.now()-lastActivity>=15000)updateNow();}
+  function maybeReload(){if(available>BUILD&&safeHome()&&Date.now()-lastActivity>=10000)updateNow();}
   async function check(){
     if(document.hidden||checking||navigating)return;
     checking=true;
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);
     try{
-      const target=new URL(releaseUrl);target.searchParams.set('_t',String(Date.now()));
+      const target=new window.URL(releaseUrl);target.searchParams.set('_t',String(Date.now()));
       const res=await fetch(target.href,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
       if(!res.ok)return;
       const v=await res.json();if(!Number.isSafeInteger(v.build)||v.build<=BUILD)return;
       available=v.build;offer();maybeReload();
     }catch(e){/* Offline or old deployment: retry later. */}finally{clearTimeout(timeout);checking=false;}
   }
-  setInterval(check,60000);setInterval(maybeReload,5000);
+  setInterval(check,30000);setInterval(maybeReload,5000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){activity();void check();}});
   window.addEventListener('pageshow',()=>{void check();});
   window.addEventListener('online',()=>{void check();});
