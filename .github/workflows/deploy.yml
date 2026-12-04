@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -21,7 +19,9 @@ jobs:
         run: |
           mkdir -p public
           git ls-files -z -- '*.html' '*.css' '*.js' '*.jpg' '*.jpeg' '*.png' '*.webp' '*.svg' '*.gif' '*.ico' '*.mp4' '*.webmanifest' | xargs -0 -r cp --parents -t public
+          cp version.json _headers public/
           test -s public/index.html
+          test -s public/version.json
           echo '{"name":"alisverisdunyam2el","compatibility_date":"2026-12-03","workers_dev":true,"assets":{"directory":"./public"}}' > wrangler.jsonc
 
       - name: Cloudflare yayinla
@@ -30,3 +30,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --keep-vars
+
