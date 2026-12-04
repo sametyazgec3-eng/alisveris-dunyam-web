@@ -1,0 +1,32 @@
+name: Otomatik Site Guncelleme
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Site dosyalarini hazirla
+        run: |
+          mkdir -p public
+          git ls-files -z -- '*.html' '*.css' '*.js' '*.jpg' '*.jpeg' '*.png' '*.webp' '*.svg' '*.gif' '*.ico' '*.mp4' '*.webmanifest' | xargs -0 -r cp --parents -t public
+          test -s public/index.html
+          echo '{"name":"alisverisdunyam2el","compatibility_date":"2026-12-03","workers_dev":true,"assets":{"directory":"./public"}}' > wrangler.jsonc
+
+      - name: Cloudflare yayinla
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --keep-vars
